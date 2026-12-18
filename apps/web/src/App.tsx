@@ -1,3 +1,4 @@
+import { MotionConfig } from "motion/react";
 import { useEffect, useState, type FC } from "react";
 import { ChatHeader } from "./components/ChatHeader";
 import { ChatThread } from "./components/ChatThread";
@@ -52,22 +53,24 @@ export const App: FC = () => {
   }, [selectConversation, startNewConversation]);
 
   return (
-    <div className="flex h-dvh w-full overflow-hidden bg-canvas text-[15px] leading-relaxed text-ink">
-      <Sidebar
-        collapsed={sidebarCollapsed}
-        mobileOpen={mobileDrawerOpen}
-        onCollapse={() => setSidebarCollapsed(true)}
-        onCloseMobile={() => setMobileDrawerOpen(false)}
-      />
-
-      <main className="flex h-full min-w-0 flex-1 flex-col bg-canvas">
-        <ChatHeader
-          sidebarCollapsed={sidebarCollapsed}
-          onExpandSidebar={() => setSidebarCollapsed(false)}
-          onOpenMobileDrawer={() => setMobileDrawerOpen(true)}
+    <MotionConfig reducedMotion="user">
+      <div className="flex h-dvh w-full overflow-hidden bg-canvas text-[15px] leading-relaxed text-ink">
+        <Sidebar
+          collapsed={sidebarCollapsed}
+          mobileOpen={mobileDrawerOpen}
+          onCollapse={() => setSidebarCollapsed(true)}
+          onCloseMobile={() => setMobileDrawerOpen(false)}
         />
-        <ChatThread />
-      </main>
-    </div>
+
+        <main className="flex h-full min-w-0 flex-1 flex-col bg-canvas">
+          <ChatHeader
+            sidebarCollapsed={sidebarCollapsed}
+            onExpandSidebar={() => setSidebarCollapsed(false)}
+            onOpenMobileDrawer={() => setMobileDrawerOpen(true)}
+          />
+          <ChatThread />
+        </main>
+      </div>
+    </MotionConfig>
   );
 };

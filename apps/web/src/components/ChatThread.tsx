@@ -2,19 +2,54 @@ import {
   AssistantRuntimeProvider,
   ComposerPrimitive,
   ThreadPrimitive,
+  useThreadViewport,
 } from "@assistant-ui/react";
 import { AlertCircle, ArrowDown, ArrowUp, Square, X } from "lucide-react";
+import { AnimatePresence, motion } from "motion/react";
 import type { FC } from "react";
 import { useWebAgentStore } from "../runtime/agentStore";
 import { useWebAgentRuntime } from "../runtime/useWebAgentRuntime";
 import { AssistantMessage, UserMessage } from "./MessageItem";
 import { WelcomeView } from "./WelcomeView";
 
+const EASE_OUT = [0.22, 1, 0.36, 1] as const;
+
+const ScrollToBottomButton: FC = () => {
+  const isAtBottom = useThreadViewport((s) => s.isAtBottom);
+
+  return (
+    <div className="pointer-events-none sticky bottom-4 flex justify-center">
+      <AnimatePresence>
+        {!isAtBottom && (
+          <motion.div
+            key="scroll-to-bottom"
+            initial={{ opacity: 0, y: 8, scale: 0.9 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 8, scale: 0.9 }}
+            whileTap={{ scale: 0.92 }}
+            transition={{ duration: 0.16, ease: EASE_OUT }}
+            className="pointer-events-auto"
+          >
+            <ThreadPrimitive.ScrollToBottom
+              className="inline-flex size-[34px] items-center justify-center rounded-full border border-line-strong bg-elevated text-ink-secondary shadow-md transition-colors hover:border-accent hover:text-accent"
+              aria-label="滚动到底部"
+              title="回到最新消息"
+            >
+              <ArrowDown size={16} />
+            </ThreadPrimitive.ScrollToBottom>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+};
+
 export const ChatThread: FC = () => {
   const runtime = useWebAgentRuntime();
   const lastError = useWebAgentStore((s) => s.lastError);
   const clearError = useWebAgentStore((s) => s.clearError);
   const loadingMessages = useWebAgentStore((s) => s.loadingMessages);
+  const isStreaming = useWebAgentStore((s) => s.isStreaming);
 
   return (
     <AssistantRuntimeProvider runtime={runtime}>
@@ -44,34 +79,39 @@ export const ChatThread: FC = () => {
             )}
           </div>
 
-          <ThreadPrimitive.ScrollToBottom
-            className="sticky bottom-4 left-1/2 inline-flex size-[34px] -translate-x-1/2 items-center justify-center rounded-full border border-line-strong bg-elevated text-ink-secondary shadow-md transition-[opacity,border-color,color] hover:border-accent hover:text-accent disabled:pointer-events-none disabled:opacity-0"
-            aria-label="滚动到底部"
-            title="回到最新消息"
-          >
-            <ArrowDown size={16} />
-          </ThreadPrimitive.ScrollToBottom>
+          <ScrollToBottomButton />
         </ThreadPrimitive.Viewport>
 
         <div className="shrink-0 bg-gradient-to-b from-transparent via-canvas/90 to-canvas px-4 pt-2.5 pb-5">
           <div className="mx-auto flex w-full max-w-[760px] flex-col gap-2">
-            {lastError && (
-              <div
-                className="flex items-center gap-2 rounded-[10px] border border-danger-line bg-danger-soft px-3 py-2 text-[13px] text-danger"
-                role="alert"
-              >
-                <AlertCircle size={15} className="shrink-0" />
-                <span className="flex-1">{lastError}</span>
-                <button
-                  type="button"
-                  className="inline-flex size-6 items-center justify-center rounded-md text-current transition-colors hover:bg-danger/10"
-                  onClick={clearError}
-                  aria-label="关闭错误提示"
+            <AnimatePresence initial={false}>
+              {lastError && (
+                <motion.div
+                  key="composer-error"
+                  initial={{ opacity: 0, y: 6, height: 0 }}
+                  animate={{ opacity: 1, y: 0, height: "auto" }}
+                  exit={{ opacity: 0, y: 6, height: 0 }}
+                  transition={{ duration: 0.18, ease: EASE_OUT }}
+                  className="overflow-hidden"
                 >
-                  <X size={14} />
-                </button>
-              </div>
-            )}
+                  <div
+                    className="flex items-center gap-2 rounded-[10px] border border-danger-line bg-danger-soft px-3 py-2 text-[13px] text-danger"
+                    role="alert"
+                  >
+                    <AlertCircle size={15} className="shrink-0" />
+                    <span className="flex-1">{lastError}</span>
+                    <button
+                      type="button"
+                      className="inline-flex size-6 items-center justify-center rounded-md text-current transition-colors hover:bg-danger/10"
+                      onClick={clearError}
+                      aria-label="关闭错误提示"
+                    >
+                      <X size={14} />
+                    </button>
+                  </div>
+                </motion.div>
+              )}
+            </AnimatePresence>
 
             <ComposerPrimitive.Root className="flex items-end gap-2.5 rounded-2xl border border-line-strong bg-elevated py-2.5 pr-2.5 pl-4 shadow-[0_2px_10px_rgba(16,24,40,0.04)] transition-[border-color,box-shadow] focus-within:border-accent focus-within:shadow-[0_0_0_3px_rgba(29,78,216,0.12)]">
               <ComposerPrimitive.Input
@@ -83,25 +123,43 @@ export const ChatThread: FC = () => {
               />
 
               <div className="flex shrink-0 items-center">
-                <ThreadPrimitive.If running={false}>
-                  <ComposerPrimitive.Send
-                    className="inline-flex size-[34px] items-center justify-center rounded-[10px] bg-accent text-white transition-colors hover:bg-accent-hover disabled:cursor-default disabled:bg-hover disabled:text-ink-muted"
-                    aria-label="发送消息"
-                    title="发送 (Enter)"
-                  >
-                    <ArrowUp size={17} strokeWidth={2.25} />
-                  </ComposerPrimitive.Send>
-                </ThreadPrimitive.If>
-
-                <ThreadPrimitive.If running>
-                  <ComposerPrimitive.Cancel
-                    className="inline-flex size-[34px] items-center justify-center rounded-[10px] bg-danger text-white transition-colors hover:bg-danger-hover"
-                    aria-label="停止生成"
-                    title="停止生成"
-                  >
-                    <Square size={13} fill="currentColor" />
-                  </ComposerPrimitive.Cancel>
-                </ThreadPrimitive.If>
+                <AnimatePresence mode="wait" initial={false}>
+                  {isStreaming ? (
+                    <motion.div
+                      key="cancel-btn"
+                      initial={{ scale: 0.85, opacity: 0 }}
+                      animate={{ scale: 1, opacity: 1 }}
+                      exit={{ scale: 0.85, opacity: 0 }}
+                      whileTap={{ scale: 0.92 }}
+                      transition={{ duration: 0.14, ease: EASE_OUT }}
+                    >
+                      <ComposerPrimitive.Cancel
+                        className="inline-flex size-[34px] items-center justify-center rounded-[10px] bg-danger text-white transition-colors hover:bg-danger-hover"
+                        aria-label="停止生成"
+                        title="停止生成"
+                      >
+                        <Square size={13} fill="currentColor" />
+                      </ComposerPrimitive.Cancel>
+                    </motion.div>
+                  ) : (
+                    <motion.div
+                      key="send-btn"
+                      initial={{ scale: 0.85, opacity: 0 }}
+                      animate={{ scale: 1, opacity: 1 }}
+                      exit={{ scale: 0.85, opacity: 0 }}
+                      whileTap={{ scale: 0.92 }}
+                      transition={{ duration: 0.14, ease: EASE_OUT }}
+                    >
+                      <ComposerPrimitive.Send
+                        className="inline-flex size-[34px] items-center justify-center rounded-[10px] bg-accent text-white transition-colors hover:bg-accent-hover disabled:cursor-default disabled:bg-hover disabled:text-ink-muted"
+                        aria-label="发送消息"
+                        title="发送 (Enter)"
+                      >
+                        <ArrowUp size={17} strokeWidth={2.25} />
+                      </ComposerPrimitive.Send>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
               </div>
             </ComposerPrimitive.Root>
           </div>

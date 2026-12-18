@@ -10,12 +10,15 @@ import {
   UserRound,
   X,
 } from "lucide-react";
+import { AnimatePresence, motion } from "motion/react";
 import { useState, type FC, type KeyboardEvent } from "react";
 import {
   getDevUserId,
   setDevUserId,
   useWebAgentStore,
 } from "../runtime/agentStore";
+
+const EASE_OUT = [0.22, 1, 0.36, 1] as const;
 
 interface SidebarProps {
   collapsed: boolean;
@@ -24,9 +27,14 @@ interface SidebarProps {
   onCloseMobile: () => void;
 }
 
-export const Sidebar: FC<SidebarProps> = ({
-  collapsed,
-  mobileOpen,
+interface SidebarContentProps {
+  mode: "desktop" | "mobile";
+  onCollapse: () => void;
+  onCloseMobile: () => void;
+}
+
+const SidebarContent: FC<SidebarContentProps> = ({
+  mode,
   onCollapse,
   onCloseMobile,
 }) => {
@@ -107,86 +115,78 @@ export const Sidebar: FC<SidebarProps> = ({
   };
 
   return (
-    <>
-      {mobileOpen && (
-        <div
-          className="fixed inset-0 z-30 bg-ink/30 backdrop-blur-[2px] md:hidden"
-          onClick={onCloseMobile}
-          aria-hidden="true"
-        />
-      )}
+    <div className="flex h-full w-full min-w-[268px] flex-col">
+      <div className="flex h-[54px] shrink-0 items-center justify-between pl-4 pr-3.5">
+        <div className="inline-flex items-center gap-2.5">
+          <span
+            className="inline-flex size-6 items-center justify-center rounded-md bg-accent text-[13px] font-bold tracking-tight text-white"
+            aria-hidden="true"
+          >
+            M
+          </span>
+          <span className="text-[15px] font-semibold tracking-tight text-ink">
+            MAgent
+          </span>
+        </div>
 
-      <aside
-        className={[
-          "fixed inset-y-0 left-0 z-40 flex h-full w-[min(82vw,290px)] shrink-0 flex-col border-r border-line bg-sidebar shadow-xl transition-[width,transform] duration-200 ease-out md:static md:z-auto md:shadow-none",
-          mobileOpen ? "translate-x-0" : "-translate-x-full md:translate-x-0",
-          collapsed
-            ? "md:w-0 md:overflow-hidden md:border-r-transparent"
-            : "md:w-[268px]",
-        ].join(" ")}
-        aria-label="会话列表"
-      >
-        <div className="flex h-[54px] shrink-0 items-center justify-between pl-4 pr-3.5">
-          <div className="inline-flex items-center gap-2.5">
-            <span
-              className="inline-flex size-6 items-center justify-center rounded-md bg-accent text-[13px] font-bold tracking-tight text-white"
-              aria-hidden="true"
-            >
-              M
-            </span>
-            <span className="text-[15px] font-semibold tracking-tight text-ink">
-              MAgent
-            </span>
-          </div>
-
+        {mode === "desktop" ? (
           <button
             type="button"
-            className="hidden size-8 items-center justify-center rounded-lg text-ink-muted transition-colors hover:bg-hover hover:text-ink md:inline-flex"
+            className="inline-flex size-8 items-center justify-center rounded-lg text-ink-muted transition-colors hover:bg-hover hover:text-ink"
             onClick={onCollapse}
             aria-label="收起侧边栏"
             title="收起侧边栏"
           >
             <PanelLeftClose size={17} />
           </button>
-
+        ) : (
           <button
             type="button"
-            className="inline-flex size-8 items-center justify-center rounded-lg text-ink-muted transition-colors hover:bg-hover hover:text-ink md:hidden"
+            className="inline-flex size-8 items-center justify-center rounded-lg text-ink-muted transition-colors hover:bg-hover hover:text-ink"
             onClick={onCloseMobile}
             aria-label="关闭会话列表"
           >
             <X size={17} />
           </button>
-        </div>
+        )}
+      </div>
 
-        <div className="shrink-0 px-3 pt-1 pb-2.5">
-          <button
-            type="button"
-            className="flex h-[38px] w-full items-center gap-2 rounded-[10px] border border-line-strong bg-elevated px-3 text-sm font-medium text-ink transition-colors hover:border-accent hover:bg-accent-soft hover:text-accent"
-            onClick={handleNewChat}
-          >
-            <SquarePen size={16} />
-            <span>新对话</span>
-          </button>
-        </div>
-
-        <nav
-          className="flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto px-2.5 pt-1 pb-3"
-          aria-label="历史会话"
+      <div className="shrink-0 px-3 pt-1 pb-2.5">
+        <motion.button
+          type="button"
+          whileTap={{ scale: 0.985 }}
+          transition={{ duration: 0.12 }}
+          className="flex h-[38px] w-full items-center gap-2 rounded-[10px] border border-line-strong bg-elevated px-3 text-sm font-medium text-ink transition-colors hover:border-accent hover:bg-accent-soft hover:text-accent"
+          onClick={handleNewChat}
         >
-          {conversations.length === 0 && !loadingConversations && (
-            <div className="px-2.5 py-5 text-center text-[13px] text-ink-muted">
-              暂无历史会话
-            </div>
-          )}
+          <SquarePen size={16} />
+          <span>新对话</span>
+        </motion.button>
+      </div>
 
+      <nav
+        className="flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto px-2.5 pt-1 pb-3"
+        aria-label="历史会话"
+      >
+        {conversations.length === 0 && !loadingConversations && (
+          <div className="px-2.5 py-5 text-center text-[13px] text-ink-muted">
+            暂无历史会话
+          </div>
+        )}
+
+        <AnimatePresence initial={false}>
           {conversations.map((conv) => {
             const isActive = conv.id === activeConversationId;
             const isEditing = editingId === conv.id;
 
             return (
-              <div
+              <motion.div
                 key={conv.id}
+                layout="position"
+                initial={{ opacity: 0, y: -6 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, x: -12, height: 0, overflow: "hidden" }}
+                transition={{ duration: 0.18, ease: EASE_OUT }}
                 className={[
                   "group relative flex items-center rounded-lg transition-colors",
                   isActive
@@ -237,8 +237,17 @@ export const Sidebar: FC<SidebarProps> = ({
                         />
                       )}
                       {conv.is_streaming && (
-                        <span
-                          className="size-1.5 shrink-0 animate-pulse rounded-full bg-accent"
+                        <motion.span
+                          className="size-1.5 shrink-0 rounded-full bg-accent"
+                          animate={{
+                            opacity: [1, 0.35, 1],
+                            scale: [1, 0.85, 1],
+                          }}
+                          transition={{
+                            duration: 1.2,
+                            repeat: Infinity,
+                            ease: "easeInOut",
+                          }}
                           aria-label="正在生成"
                         />
                       )}
@@ -289,75 +298,142 @@ export const Sidebar: FC<SidebarProps> = ({
                     </div>
                   </>
                 )}
-              </div>
+              </motion.div>
             );
           })}
+        </AnimatePresence>
 
-          {hasMoreConversations && (
+        {hasMoreConversations && (
+          <button
+            type="button"
+            className="mt-2 h-8 rounded-lg border border-line bg-elevated text-[13px] text-ink-secondary transition-colors hover:border-line-strong disabled:cursor-default disabled:opacity-60"
+            onClick={() => void loadConversations({ append: true })}
+            disabled={loadingConversations}
+          >
+            {loadingConversations ? "加载中…" : "加载更多"}
+          </button>
+        )}
+      </nav>
+
+      <div className="shrink-0 border-t border-line px-3 py-2.5">
+        {editingUser ? (
+          <form
+            className="flex items-center gap-1"
+            onSubmit={(e) => {
+              e.preventDefault();
+              commitDevUser();
+            }}
+          >
+            <input
+              type="text"
+              className="h-[30px] min-w-0 flex-1 rounded-md border border-line-strong bg-elevated px-2 text-[13px] text-ink"
+              value={userDraft}
+              onChange={(e) => setUserDraft(e.target.value)}
+              placeholder="dev-user-1"
+              autoFocus
+              aria-label="开发调试用户 ID"
+            />
+            <button
+              type="submit"
+              className="inline-flex size-6 items-center justify-center rounded-md text-ink-muted transition-colors hover:bg-ink/8 hover:text-ink"
+              aria-label="应用用户 ID"
+            >
+              <Check size={14} />
+            </button>
             <button
               type="button"
-              className="mt-2 h-8 rounded-lg border border-line bg-elevated text-[13px] text-ink-secondary transition-colors hover:border-line-strong disabled:cursor-default disabled:opacity-60"
-              onClick={() => void loadConversations({ append: true })}
-              disabled={loadingConversations}
-            >
-              {loadingConversations ? "加载中…" : "加载更多"}
-            </button>
-          )}
-        </nav>
-
-        <div className="shrink-0 border-t border-line px-3 py-2.5">
-          {editingUser ? (
-            <form
-              className="flex items-center gap-1"
-              onSubmit={(e) => {
-                e.preventDefault();
-                commitDevUser();
+              className="inline-flex size-6 items-center justify-center rounded-md text-ink-muted transition-colors hover:bg-ink/8 hover:text-ink"
+              onClick={() => {
+                setUserDraft(devUser);
+                setEditingUser(false);
               }}
+              aria-label="取消修改"
             >
-              <input
-                type="text"
-                className="h-[30px] min-w-0 flex-1 rounded-md border border-line-strong bg-elevated px-2 text-[13px] text-ink"
-                value={userDraft}
-                onChange={(e) => setUserDraft(e.target.value)}
-                placeholder="dev-user-1"
-                autoFocus
-                aria-label="开发调试用户 ID"
-              />
-              <button
-                type="submit"
-                className="inline-flex size-6 items-center justify-center rounded-md text-ink-muted transition-colors hover:bg-ink/8 hover:text-ink"
-                aria-label="应用用户 ID"
-              >
-                <Check size={14} />
-              </button>
-              <button
-                type="button"
-                className="inline-flex size-6 items-center justify-center rounded-md text-ink-muted transition-colors hover:bg-ink/8 hover:text-ink"
-                onClick={() => {
-                  setUserDraft(devUser);
-                  setEditingUser(false);
-                }}
-                aria-label="取消修改"
-              >
-                <X size={14} />
-              </button>
-            </form>
-          ) : (
-            <button
-              type="button"
-              className="flex h-[34px] w-full items-center gap-2 rounded-lg px-2.5 text-[13px] text-ink-secondary transition-colors hover:bg-hover"
-              onClick={() => setEditingUser(true)}
-              title="点击切换本地调试 X-User-ID"
-            >
-              <UserRound size={15} />
-              <span className="flex-1 truncate text-left">{devUser}</span>
-              <span className="rounded-full border border-line bg-elevated px-1.5 py-0.5 text-[11px] font-medium leading-none text-ink-muted">
-                Dev
-              </span>
+              <X size={14} />
             </button>
-          )}
-        </div>
-      </aside>
+          </form>
+        ) : (
+          <button
+            type="button"
+            className="flex h-[34px] w-full items-center gap-2 rounded-lg px-2.5 text-[13px] text-ink-secondary transition-colors hover:bg-hover"
+            onClick={() => setEditingUser(true)}
+            title="点击切换本地调试 X-User-ID"
+          >
+            <UserRound size={15} />
+            <span className="flex-1 truncate text-left">{devUser}</span>
+            <span className="rounded-full border border-line bg-elevated px-1.5 py-0.5 text-[11px] font-medium leading-none text-ink-muted">
+              Dev
+            </span>
+          </button>
+        )}
+      </div>
+    </div>
+  );
+};
+
+export const Sidebar: FC<SidebarProps> = ({
+  collapsed,
+  mobileOpen,
+  onCollapse,
+  onCloseMobile,
+}) => {
+  return (
+    <>
+      {/* Desktop collapsible sidebar */}
+      <motion.aside
+        initial={false}
+        animate={{
+          width: collapsed ? 0 : 268,
+          opacity: collapsed ? 0 : 1,
+        }}
+        transition={{ duration: 0.22, ease: EASE_OUT }}
+        className={[
+          "hidden h-full shrink-0 overflow-hidden bg-sidebar md:flex",
+          collapsed ? "border-r-0" : "border-r border-line",
+        ].join(" ")}
+        aria-label="会话列表"
+        aria-hidden={collapsed}
+      >
+        <SidebarContent
+          mode="desktop"
+          onCollapse={onCollapse}
+          onCloseMobile={onCloseMobile}
+        />
+      </motion.aside>
+
+      {/* Mobile slide-over drawer */}
+      <AnimatePresence>
+        {mobileOpen && (
+          <motion.div
+            key="sidebar-backdrop"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.18 }}
+            className="fixed inset-0 z-30 bg-ink/30 backdrop-blur-[2px] md:hidden"
+            onClick={onCloseMobile}
+            aria-hidden="true"
+          />
+        )}
+
+        {mobileOpen && (
+          <motion.aside
+            key="sidebar-drawer"
+            initial={{ x: "-100%" }}
+            animate={{ x: 0 }}
+            exit={{ x: "-100%" }}
+            transition={{ duration: 0.24, ease: EASE_OUT }}
+            className="fixed inset-y-0 left-0 z-40 flex h-full w-[min(82vw,290px)] flex-col border-r border-line bg-sidebar shadow-xl md:hidden"
+            aria-label="会话列表"
+          >
+            <SidebarContent
+              mode="mobile"
+              onCollapse={onCollapse}
+              onCloseMobile={onCloseMobile}
+            />
+          </motion.aside>
+        )}
+      </AnimatePresence>
     </>
   );
 };
