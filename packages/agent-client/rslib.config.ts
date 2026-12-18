@@ -5,6 +5,7 @@ export default defineConfig({
     tsconfigPath: "./tsconfig.build.json",
     entry: {
       index: "./src/index.ts",
+      "vanilla/index": "./src/vanilla/index.ts",
       "assistant-ui/index": "./src/assistant-ui/index.ts",
     },
   },

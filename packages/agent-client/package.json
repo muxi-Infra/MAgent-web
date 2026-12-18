@@ -14,6 +14,11 @@
       "import": "./dist/index.js",
       "require": "./dist/index.cjs"
     },
+    "./vanilla": {
+      "types": "./dist/vanilla/index.d.ts",
+      "import": "./dist/vanilla/index.js",
+      "require": "./dist/vanilla/index.cjs"
+    },
     "./assistant-ui": {
       "types": "./dist/assistant-ui/index.d.ts",
       "import": "./dist/assistant-ui/index.js",
