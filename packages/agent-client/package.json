@@ -1,0 +1,38 @@
+{
+  "name": "@muxi/agent-client",
+  "version": "0.1.0",
+  "description": "Cross-platform TypeScript SDK, SSE parser, and Zustand 5 store for MAgent-server",
+  "type": "module",
+  "sideEffects": false,
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "require": "./dist/index.cjs"
+    },
+    "./assistant-ui": {
+      "types": "./dist/assistant-ui/index.d.ts",
+      "import": "./dist/assistant-ui/index.js",
+      "require": "./dist/assistant-ui/index.cjs"
+    }
+  },
+  "scripts": {
+    "build": "rslib build",
+    "dev": "rslib build --watch",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "peerDependencies": {
+    "zustand": ">=5.0.0"
+  },
+  "devDependencies": {
+    "@rslib/core": "^0.16.0",
+    "typescript": "^5.8.0",
+    "vitest": "^3.0.0",
+    "zustand": "^5.0.0"
+  }
+}
